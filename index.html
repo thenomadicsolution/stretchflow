@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a1628">
+<title>StretchFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a1628;
+    --bg2: #0f1f3d;
+    --bg3: #162847;
+    --card: #1a2f52;
+    --accent: #4fc3f7;
+    --accent2: #81d4fa;
+    --gold: #ffd54f;
+    --green: #69f0ae;
+    --red: #ff6b6b;
+    --text: #e8f4fd;
+    --muted: #7a9bc0;
+    --border: rgba(79,195,247,0.15);
+    --glow: rgba(79,195,247,0.3);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Background atmosphere */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -20%;
+    width: 70%;
+    height: 70%;
+    background: radial-gradient(ellipse, rgba(79,195,247,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -30%;
+    right: -10%;
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(ellipse, rgba(105,240,174,0.04) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* SCREENS */
+  .screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 1;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  .screen.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* ── HOME SCREEN ── */
+  #home {
+    gap: 32px;
+    text-align: center;
+  }
+
+  .logo-area h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2.8rem, 8vw, 4.5rem);
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 50%, var(--green) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+  .logo-area .tagline {
+    font-size: 0.95rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 8px;
+    font-weight: 300;
+  }
+
+  .routine-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .routine-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 16px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-align: left;
+    position: relative;
+    overflow: hidden;
+  }
+  .routine-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--glow) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .routine-card:hover::before, .routine-card:active::before { opacity: 1; }
+  .routine-card:active { transform: scale(0.97); }
+
+  .routine-card.full-body {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 24px 20px;
+  }
+
+  .routine-icon {
+    font-size: 2rem;
+    margin-bottom: 8px;
+    display: block;
+  }
+  .routine-card.full-body .routine-icon {
+    font-size: 2.4rem;
+    margin-bottom: 0;
+    flex-shrink: 0;
+  }
+
+  .routine-name {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--text);
+  }
+  .routine-count {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  /* ── CAMERA SCREEN ── */
+  #camera-screen {
+    padding: 0;
+    justify-content: flex-start;
+  }
+
+  .camera-wrap {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    background: #000;
+    overflow: hidden;
+  }
+
+  #video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+  }
+
+  #pose-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: scaleX(-1);
+  }
+
+  /* HUD overlay */
+  .hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px;
+  }
+
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: all;
+  }
+
+  .hud-back {
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: white;
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .hud-routine-name {
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .hud-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    pointer-events: all;
+  }
+
+  /* Stretch info card */
+  .stretch-card {
+    background: rgba(10, 22, 40, 0.85);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+  }
+
+  .stretch-progress-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .progress-pip {
+    flex: 1;
+    height: 3px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 2px;
+    transition: background 0.3s;
+  }
+  .progress-pip.done { background: var(--green); }
+  .progress-pip.active { background: var(--accent); }
+
+  .stretch-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+
+  .stretch-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .stretch-side-badge {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  .stretch-instruction {
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+
+  /* Range meter */
+  .range-meters {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .range-meter {
+    flex: 1;
+    background: var(--bg3);
+    border-radius: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+  }
+
+  .range-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+
+  .range-bar-wrap {
+    background: rgba(255,255,255,0.08);
+    border-radius: 4px;
+    height: 8px;
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+
+  .range-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    transition: width 0.15s ease;
+    width: 0%;
+  }
+
+  .range-value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .range-target {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  /* Hold timer */
+  .hold-timer-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hold-timer-ring {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+  }
+  .hold-timer-ring svg {
+    transform: rotate(-90deg);
+    width: 52px;
+    height: 52px;
+  }
+  .hold-timer-ring .track {
+    fill: none;
+    stroke: rgba(255,255,255,0.1);
+    stroke-width: 4;
+  }
+  .hold-timer-ring .fill {
+    fill: none;
+    stroke: var(--green);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 138;
+    stroke-dashoffset: 138;
+    transition: stroke-dashoffset 0.5s linear, stroke 0.3s;
+  }
+  .hold-timer-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .hold-status {
+    flex: 1;
+  }
+  .hold-status-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .hold-status-text {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-top: 2px;
+    transition: color 0.3s;
+  }
+  .hold-status-text.on-target { color: var(--green); }
+  .hold-status-text.complete { color: var(--gold); }
+
+  .next-btn {
+    background: linear-gradient(135deg, var(--accent), var(--green));
+    color: var(--bg);
+    border: none;
+    border-radius: 14px;
+    padding: 14px 24px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .next-btn:active { transform: scale(0.97); }
+  .next-btn:disabled {
+    background: rgba(255,255,255,0.1);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+
+  /* Feedback flash */
+  .feedback-flash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    border-radius: 0;
+  }
+  .feedback-flash.show { opacity: 1; }
+  .feedback-flash.good { background: rgba(105,240,174,0.12); }
+  .feedback-flash.great { background: rgba(255,213,79,0.12); }
+
+  /* ── COMPLETE SCREEN ── */
+  #complete-screen {
+    gap: 28px;
+    text-align: center;
+  }
+
+  .complete-icon {
+    font-size: 4rem;
+    animation: bounce 0.6s ease;
+  }
+  @keyframes bounce {
+    0% { transform: scale(0); }
+    60% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+
+  .complete-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    background: linear-gradient(135deg, var(--gold), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .complete-subtitle {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: left;
+  }
+
+  .result-stretch-name {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .result-value {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--green);
+  }
+
+  .result-best {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--green));
+    color: var(--bg);
+    border: none;
+    border-radius: 16px;
+    padding: 16px 40px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary:active { transform: scale(0.97); }
+
+  /* Loading overlay */
+  #loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    z-index: 100;
+    transition: opacity 0.5s;
+  }
+  #loading-overlay.hidden { opacity: 0; pointer-events: none; }
+
+  .loading-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    background: linear-gradient(135deg, var(--accent), var(--green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-msg {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  /* Permission screen */
+  #permission-screen {
+    gap: 24px;
+    text-align: center;
+    max-width: 380px;
+  }
+  .permission-icon { font-size: 3rem; }
+  .permission-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.8rem;
+    color: var(--text);
+  }
+  .permission-text {
+    color: var(--muted);
+    line-height: 1.6;
+    font-size: 0.9rem;
+  }
+
+  /* Calibration overlay */
+  #calibration-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10,22,40,0.9);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    text-align: center;
+    padding: 32px;
+    z-index: 10;
+    transition: opacity 0.4s;
+  }
+  #calibration-overlay.hidden { opacity: 0; pointer-events: none; }
+
+  .cal-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.8rem;
+    color: var(--text);
+  }
+  .cal-text {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    max-width: 280px;
+  }
+  .cal-status {
+    font-size: 0.85rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .cal-btn {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 14px;
+    padding: 14px 32px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .cal-btn:disabled {
+    background: rgba(255,255,255,0.15);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+
+  /* Skeleton colors */
+  .skeleton-point { fill: var(--accent); }
+  .skeleton-line { stroke: rgba(79,195,247,0.6); stroke-width: 3; }
+  .skeleton-highlight { stroke: var(--green); stroke-width: 4; }
+
+  /* No pose warning */
+  .no-pose-warn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(255,107,107,0.15);
+    border: 1px solid rgba(255,107,107,0.4);
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-size: 0.85rem;
+    color: #ff6b6b;
+    text-align: center;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .no-pose-warn.hidden { opacity: 0; }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading-overlay">
+  <div class="loading-title">StretchFlow</div>
+  <div class="loading-spinner"></div>
+  <div class="loading-msg" id="loading-msg">Loading pose detection…</div>
+</div>
+
+<!-- PERMISSION SCREEN -->
+<div class="screen" id="permission-screen">
+  <div class="permission-icon">📷</div>
+  <div class="permission-title">Camera Access</div>
+  <div class="permission-text">StretchFlow uses your camera to track your movements. Your video never leaves this device — all processing happens locally.</div>
+  <button class="btn-primary" onclick="requestCamera()">Allow Camera</button>
+</div>
+
+<!-- HOME SCREEN -->
+<div class="screen" id="home">
+  <div class="logo-area">
+    <h1>StretchFlow</h1>
+    <div class="tagline">Motion-guided stretching</div>
+  </div>
+
+  <div class="routine-grid">
+    <div class="routine-card full-body" onclick="startRoutine('full')">
+      <span class="routine-icon">🌟</span>
+      <div>
+        <div class="routine-name">Full Body Routine</div>
+        <div class="routine-count">12 stretches · ~18 min</div>
+      </div>
+    </div>
+    <div class="routine-card" onclick="startRoutine('back')">
+      <span class="routine-icon">🔙</span>
+      <div class="routine-name">Lower Back</div>
+      <div class="routine-count">4 stretches</div>
+    </div>
+    <div class="routine-card" onclick="startRoutine('shoulders')">
+      <span class="routine-icon">💪</span>
+      <div class="routine-name">Neck & Shoulders</div>
+      <div class="routine-count">3 stretches</div>
+    </div>
+    <div class="routine-card" onclick="startRoutine('hips')">
+      <span class="routine-icon">🦴</span>
+      <div class="routine-name">Hips</div>
+      <div class="routine-count">3 stretches</div>
+    </div>
+    <div class="routine-card" onclick="startRoutine('hamstrings')">
+      <span class="routine-icon">🦵</span>
+      <div class="routine-name">Hamstrings</div>
+      <div class="routine-count">3 stretches</div>
+    </div>
+  </div>
+</div>
+
+<!-- CAMERA SCREEN -->
+<div class="screen" id="camera-screen">
+  <div class="camera-wrap">
+    <video id="video" playsinline autoplay muted></video>
+    <canvas id="pose-canvas"></canvas>
+
+    <div class="feedback-flash" id="feedback-flash"></div>
+    <div class="no-pose-warn hidden" id="no-pose-warn">⚠️ Move into frame</div>
+
+    <!-- Calibration overlay -->
+    <div id="calibration-overlay">
+      <div class="cal-title">Find Your Position</div>
+      <div class="cal-text">Stand so your full body is visible in the frame. When the skeleton appears clearly, tap Calibrate to set your neutral position.</div>
+      <div class="cal-status" id="cal-status">Waiting for pose…</div>
+      <button class="cal-btn" id="cal-btn" onclick="calibrate()" disabled>Calibrate</button>
+    </div>
+
+    <div class="hud">
+      <div class="hud-top">
+        <button class="hud-back" onclick="goHome()">← Home</button>
+        <div class="hud-routine-name" id="hud-routine-name"></div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="stretch-card">
+          <div class="stretch-progress-bar" id="progress-bar"></div>
+
+          <div class="stretch-header">
+            <div class="stretch-name" id="stretch-name">—</div>
+            <div class="stretch-side-badge" id="stretch-side" style="display:none"></div>
+          </div>
+          <div class="stretch-instruction" id="stretch-instruction">—</div>
+
+          <div class="range-meters" id="range-meters"></div>
+
+          <div class="hold-timer-wrap">
+            <div class="hold-timer-ring">
+              <svg viewBox="0 0 52 52">
+                <circle class="track" cx="26" cy="26" r="22"/>
+                <circle class="fill" id="timer-ring" cx="26" cy="26" r="22"/>
+              </svg>
+              <div class="hold-timer-text" id="timer-text">—</div>
+            </div>
+            <div class="hold-status">
+              <div class="hold-status-label">Status</div>
+              <div class="hold-status-text" id="hold-status-text">Get into position</div>
+            </div>
+            <button class="next-btn" id="next-btn" onclick="nextStretch()" disabled>Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- COMPLETE SCREEN -->
+<div class="screen" id="complete-screen">
+  <div class="complete-icon">🏆</div>
+  <div class="complete-title">Session Complete!</div>
+  <div class="complete-subtitle" id="complete-subtitle">Great work today.</div>
+  <div class="results-grid" id="results-grid"></div>
+  <button class="btn-primary" onclick="goHome()">Back to Home</button>
+</div>
+
+<!-- MediaPipe -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+
+<script>
+// ─── STRETCH LIBRARY ───────────────────────────────────────────────────────
+
+const STRETCHES = {
+  back: [
+    {
+      id: 'forward_fold',
+      name: 'Standing Forward Fold',
+      instruction: 'Stand tall, then slowly hinge at the hips and fold forward. Let your arms hang heavy.',
+      holdTime: 30,
+      metric: 'hipFlex',
+      targetDeg: 60,
+      goodDeg: 30,
+      sides: null,
+      measureLabel: 'Hip Flexion'
+    },
+    {
+      id: 'side_bend_back',
+      name: 'Standing Side Bend',
+      instruction: 'Stand with feet hip-width apart. Reach one arm overhead and lean to the opposite side.',
+      holdTime: 25,
+      metric: 'sideBend',
+      targetDeg: 25,
+      goodDeg: 15,
+      sides: ['Left', 'Right'],
+      measureLabel: 'Lateral Bend'
+    },
+    {
+      id: 'cat_cow',
+      name: 'Cat-Cow Stretch',
+      instruction: 'On hands and knees, alternate arching your back up (cat) then dropping it down (cow). Move slowly.',
+      holdTime: 20,
+      metric: 'spineAngle',
+      targetDeg: 20,
+      goodDeg: 10,
+      sides: null,
+      measureLabel: 'Spine Flex'
+    },
+    {
+      id: 'trunk_rotation',
+      name: 'Trunk Rotation',
+      instruction: 'Sit or stand. Keep hips facing forward and rotate your upper body to each side.',
+      holdTime: 20,
+      metric: 'rotation',
+      targetDeg: 35,
+      goodDeg: 20,
+      sides: ['Left', 'Right'],
+      measureLabel: 'Rotation'
+    }
+  ],
+  shoulders: [
+    {
+      id: 'neck_tilt',
+      name: 'Neck Side Tilt',
+      instruction: 'Gently tilt your ear toward your shoulder. Keep shoulders relaxed and down.',
+      holdTime: 20,
+      metric: 'neckTilt',
+      targetDeg: 30,
+      goodDeg: 15,
+      sides: ['Left', 'Right'],
+      measureLabel: 'Neck Tilt'
+    },
+    {
+      id: 'chest_opener',
+      name: 'Chest Opener',
+      instruction: 'Clasp hands behind your back. Straighten arms and gently lift while opening your chest.',
+      holdTime: 25,
+      metric: 'shoulderDrop',
+      targetDeg: 20,
+      goodDeg: 10,
+      sides: null,
+      measureLabel: 'Chest Open'
+    },
+    {
+      id: 'shoulder_cross',
+      name: 'Cross-Body Shoulder',
+      instruction: 'Bring one arm across your chest. Use the other arm to gently press it closer.',
+      holdTime: 25,
+      metric: 'shoulderDrop',
+      targetDeg: 15,
+      goodDeg: 8,
+      sides: ['Left', 'Right'],
+      measureLabel: 'Shoulder Stretch'
+    }
+  ],
+  hips: [
+    {
+      id: 'hip_flexor',
+      name: 'Hip Flexor Lunge',
+      instruction: 'Step one foot forward into a lunge. Lower your back knee toward the floor. Keep your torso upright.',
+      holdTime: 30,
+      metric: 'hipFlex',
+      targetDeg: 45,
+      goodDeg: 25,
+      sides: ['Left leg forward', 'Right leg forward'],
+      measureLabel: 'Hip Extension'
+    },
+    {
+      id: 'figure_four',
+      name: 'Figure-4 Stretch',
+      instruction: 'Cross one ankle over the opposite knee. Sit back as if into a chair, keeping your back straight.',
+      holdTime: 30,
+      metric: 'hipFlex',
+      targetDeg: 40,
+      goodDeg: 20,
+      sides: ['Left', 'Right'],
+      measureLabel: 'Hip Flex'
+    },
+    {
+      id: 'lateral_hip',
+      name: 'Lateral Hip Shift',
+      instruction: 'Stand with feet wide. Shift your weight to one side, bending that knee while the other leg stays straight.',
+      holdTime: 20,
+      metric: 'sideBend',
+      targetDeg: 30,
+      goodDeg: 15,
+      sides: ['Left', 'Right'],
+      measureLabel: 'Lateral Shift'
+    }
+  ],
+  hamstrings: [
+    {
+      id: 'standing_hamstring',
+      name: 'Standing Hamstring',
+      instruction: 'Place one heel on a low surface. Keep your back straight and hinge gently forward from the hips.',
+      holdTime: 30,
+      metric: 'hipFlex',
+      targetDeg: 50,
+      goodDeg: 25,
+      sides: ['Left leg', 'Right leg'],
+      measureLabel: 'Hip Flexion'
+    },
+    {
+      id: 'seated_forward',
+      name: 'Seated Forward Fold',
+      instruction: 'Sit on the floor with legs extended. Reach toward your toes, keeping your back as straight as possible.',
+      holdTime: 30,
+      metric: 'hipFlex',
+      targetDeg: 60,
+      goodDeg: 30,
+      sides: null,
+      measureLabel: 'Hip Flexion'
+    },
+    {
+      id: 'supine_hamstring',
+      name: 'Supine Hamstring',
+      instruction: 'Lie on your back. Lift one leg straight up, holding behind the thigh. Gently straighten the knee.',
+      holdTime: 25,
+      metric: 'hipFlex',
+      targetDeg: 70,
+      goodDeg: 40,
+      sides: ['Left', 'Right'],
+      measureLabel: 'Leg Raise'
+    }
+  ]
+};
+
+// Build full body
+STRETCHES.full = [
+  ...STRETCHES.back,
+  ...STRETCHES.shoulders,
+  ...STRETCHES.hips,
+  ...STRETCHES.hamstrings
+];
+
+// ─── STATE ──────────────────────────────────────────────────────────────────
+
+let pose = null;
+let camera = null;
+let currentLandmarks = null;
+let baseline = null;
+let calibrated = false;
+
+let activeRoutine = [];
+let currentStretchIndex = 0;
+let currentSideIndex = 0;
+let holdSeconds = 0;
+let holdInterval = null;
+let stretchComplete = false;
+let sessionResults = [];
+let bestAngleThisStretch = 0;
+
+// ─── MEDIAPIPE SETUP ────────────────────────────────────────────────────────
+
+function initMediaPipe() {
+  pose = new Pose({
+    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`
+  });
+
+  pose.setOptions({
+    modelComplexity: 1,
+    smoothLandmarks: true,
+    enableSegmentation: false,
+    minDetectionConfidence: 0.6,
+    minTrackingConfidence: 0.6
+  });
+
+  pose.onResults(onPoseResults);
+}
+
+async function requestCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    const video = document.getElementById('video');
+    video.srcObject = stream;
+    video.onloadedmetadata = () => {
+      resizeCanvas();
+      startPoseDetection(video);
+    };
+    showScreen('camera-screen');
+  } catch (e) {
+    alert('Camera access denied. Please allow camera access and reload.');
+  }
+}
+
+function resizeCanvas() {
+  const canvas = document.getElementById('pose-canvas');
+  const video = document.getElementById('video');
+  canvas.width = video.videoWidth || 1280;
+  canvas.height = video.videoHeight || 720;
+}
+
+function startPoseDetection(video) {
+  camera = new Camera(video, {
+    onFrame: async () => {
+      if (pose) await pose.send({ image: video });
+    },
+    width: 1280,
+    height: 720
+  });
+  camera.start();
+}
+
+// ─── POSE RESULTS ───────────────────────────────────────────────────────────
+
+function onPoseResults(results) {
+  const canvas = document.getElementById('pose-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (!results.poseLandmarks) {
+    currentLandmarks = null;
+    updateNoPoseWarning(true);
+    return;
+  }
+
+  currentLandmarks = results.poseLandmarks;
+  updateNoPoseWarning(false);
+
+  // Draw skeleton
+  drawConnectors(ctx, results.poseLandmarks, POSE_CONNECTIONS, {
+    color: 'rgba(79,195,247,0.5)',
+    lineWidth: 3
+  });
+  drawLandmarks(ctx, results.poseLandmarks, {
+    color: '#4fc3f7',
+    fillColor: 'rgba(79,195,247,0.3)',
+    lineWidth: 1,
+    radius: 5
+  });
+
+  // Calibration detection
+  if (!calibrated) {
+    const calBtn = document.getElementById('cal-btn');
+    const calStatus = document.getElementById('cal-status');
+    calBtn.disabled = false;
+    calStatus.textContent = '✓ Pose detected — ready to calibrate!';
+    calStatus.style.color = 'var(--green)';
+  } else {
+    updateStretchMetrics();
+  }
+}
+
+function updateNoPoseWarning(show) {
+  const el = document.getElementById('no-pose-warn');
+  el.classList.toggle('hidden', !show);
+}
+
+// ─── ANGLE MATH ─────────────────────────────────────────────────────────────
+
+function lm(landmarks, idx) {
+  return landmarks[idx];
+}
+
+function angle3(a, b, c) {
+  const ab = { x: a.x - b.x, y: a.y - b.y };
+  const cb = { x: c.x - b.x, y: c.y - b.y };
+  const dot = ab.x * cb.x + ab.y * cb.y;
+  const magAB = Math.sqrt(ab.x ** 2 + ab.y ** 2);
+  const magCB = Math.sqrt(cb.x ** 2 + cb.y ** 2);
+  if (magAB === 0 || magCB === 0) return 0;
+  return Math.acos(Math.max(-1, Math.min(1, dot / (magAB * magCB)))) * (180 / Math.PI);
+}
+
+function verticalAngle(a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  return Math.atan2(Math.abs(dx), Math.abs(dy)) * (180 / Math.PI);
+}
+
+function computeMetric(metric, landmarks) {
+  const L = landmarks;
+  try {
+    switch (metric) {
+      case 'hipFlex': {
+        // Average hip-knee-ankle angle deviation from 180
+        const leftAngle = angle3(lm(L,23), lm(L,25), lm(L,27));
+        const rightAngle = angle3(lm(L,24), lm(L,26), lm(L,28));
+        const avg = (leftAngle + rightAngle) / 2;
+        return Math.abs(180 - avg);
+      }
+      case 'sideBend': {
+        // Lateral deviation of shoulder midpoint from hip midpoint
+        const shoulderMidX = (lm(L,11).x + lm(L,12).x) / 2;
+        const hipMidX = (lm(L,23).x + lm(L,24).x) / 2;
+        return Math.abs(shoulderMidX - hipMidX) * 100;
+      }
+      case 'spineAngle': {
+        const shoulderMidY = (lm(L,11).y + lm(L,12).y) / 2;
+        const hipMidY = (lm(L,23).y + lm(L,24).y) / 2;
+        const nosY = lm(L,0).y;
+        const spineLen = Math.abs(hipMidY - shoulderMidY);
+        if (spineLen < 0.01) return 0;
+        return Math.abs((nosY - shoulderMidY) / spineLen) * 30;
+      }
+      case 'rotation': {
+        const shoulderWidth = Math.abs(lm(L,11).x - lm(L,12).x);
+        const hipWidth = Math.abs(lm(L,23).x - lm(L,24).x);
+        if (hipWidth < 0.01) return 0;
+        return Math.abs(1 - (shoulderWidth / hipWidth)) * 60;
+      }
+      case 'neckTilt': {
+        return verticalAngle(lm(L,0), { x: (lm(L,11).x + lm(L,12).x)/2, y: (lm(L,11).y + lm(L,12).y)/2 });
+      }
+      case 'shoulderDrop': {
+        return Math.abs(lm(L,11).y - lm(L,12).y) * 100;
+      }
+      default: return 0;
+    }
+  } catch(e) { return 0; }
+}
+
+// ─── CALIBRATION ────────────────────────────────────────────────────────────
+
+function calibrate() {
+  if (!currentLandmarks) return;
+  baseline = currentLandmarks.map(l => ({...l}));
+  calibrated = true;
+  document.getElementById('calibration-overlay').classList.add('hidden');
+}
+
+// ─── ROUTINE MANAGEMENT ─────────────────────────────────────────────────────
+
+function startRoutine(type) {
+  const base = STRETCHES[type];
+  // Expand sides
+  activeRoutine = [];
+  base.forEach(stretch => {
+    if (stretch.sides) {
+      stretch.sides.forEach(side => {
+        activeRoutine.push({ ...stretch, activeSide: side });
+      });
+    } else {
+      activeRoutine.push({ ...stretch, activeSide: null });
+    }
+  });
+
+  sessionResults = [];
+  currentStretchIndex = 0;
+  calibrated = false;
+  baseline = null;
+
+  const routineNames = {
+    full: 'Full Body',
+    back: 'Lower Back',
+    shoulders: 'Neck & Shoulders',
+    hips: 'Hips',
+    hamstrings: 'Hamstrings'
+  };
+  document.getElementById('hud-routine-name').textContent = routineNames[type];
+
+  buildProgressBar();
+  loadStretch(0);
+
+  if (!camera) {
+    showScreen('permission-screen');
+  } else {
+    showScreen('camera-screen');
+    document.getElementById('calibration-overlay').classList.remove('hidden');
+    document.getElementById('cal-btn').disabled = true;
+    document.getElementById('cal-status').textContent = 'Waiting for pose…';
+    document.getElementById('cal-status').style.color = 'var(--accent)';
+  }
+}
+
+function buildProgressBar() {
+  const bar = document.getElementById('progress-bar');
+  bar.innerHTML = '';
+  activeRoutine.forEach((_, i) => {
+    const pip = document.createElement('div');
+    pip.className = 'progress-pip' + (i === 0 ? ' active' : '');
+    pip.id = `pip-${i}`;
+    bar.appendChild(pip);
+  });
+}
+
+function loadStretch(index) {
+  if (index >= activeRoutine.length) {
+    showComplete();
+    return;
+  }
+
+  clearInterval(holdInterval);
+  holdSeconds = 0;
+  stretchComplete = false;
+  bestAngleThisStretch = 0;
+
+  const stretch = activeRoutine[index];
+
+  document.getElementById('stretch-name').textContent = stretch.name;
+  document.getElementById('stretch-instruction').textContent = stretch.instruction;
+
+  const sideBadge = document.getElementById('stretch-side');
+  if (stretch.activeSide) {
+    sideBadge.style.display = 'block';
+    sideBadge.textContent = stretch.activeSide;
+  } else {
+    sideBadge.style.display = 'none';
+  }
+
+  // Build range meters
+  const metersEl = document.getElementById('range-meters');
+  metersEl.innerHTML = `
+    <div class="range-meter">
+      <div class="range-label">${stretch.measureLabel}</div>
+      <div class="range-bar-wrap"><div class="range-bar-fill" id="range-fill"></div></div>
+      <div class="range-value" id="range-val">0°</div>
+      <div class="range-target">Target: ${stretch.targetDeg}°</div>
+    </div>
+    <div class="range-meter">
+      <div class="range-label">Best This Set</div>
+      <div class="range-bar-wrap"><div class="range-bar-fill" id="best-fill" style="background: linear-gradient(90deg, var(--gold), var(--accent));"></div></div>
+      <div class="range-value" id="best-val">0°</div>
+      <div class="range-target">Hold: ${stretch.holdTime}s</div>
+    </div>
+  `;
+
+  updateTimerRing(0, stretch.holdTime);
+  document.getElementById('timer-text').textContent = stretch.holdTime;
+  document.getElementById('hold-status-text').textContent = 'Get into position';
+  document.getElementById('hold-status-text').className = 'hold-status-text';
+  document.getElementById('next-btn').disabled = true;
+
+  // Update progress bar
+  document.querySelectorAll('.progress-pip').forEach((pip, i) => {
+    pip.className = 'progress-pip' + (i < index ? ' done' : i === index ? ' active' : '');
+  });
+}
+
+// ─── LIVE METRICS ───────────────────────────────────────────────────────────
+
+function updateStretchMetrics() {
+  if (!currentLandmarks || currentStretchIndex >= activeRoutine.length) return;
+  const stretch = activeRoutine[currentStretchIndex];
+  const raw = computeMetric(stretch.metric, currentLandmarks);
+  const angle = Math.min(raw, stretch.targetDeg * 1.5);
+
+  // Update best
+  if (angle > bestAngleThisStretch) bestAngleThisStretch = angle;
+
+  // Update UI
+  const pct = Math.min(100, (angle / stretch.targetDeg) * 100);
+  const bestPct = Math.min(100, (bestAngleThisStretch / stretch.targetDeg) * 100);
+
+  const rangeFill = document.getElementById('range-fill');
+  const rangeVal = document.getElementById('range-val');
+  const bestFill = document.getElementById('best-fill');
+  const bestVal = document.getElementById('best-val');
+
+  if (rangeFill) {
+    rangeFill.style.width = pct + '%';
+    rangeVal.textContent = Math.round(angle) + '°';
+    bestFill.style.width = bestPct + '%';
+    bestVal.textContent = Math.round(bestAngleThisStretch) + '°';
+  }
+
+  const onTarget = angle >= stretch.goodDeg;
+  const statusEl = document.getElementById('hold-status-text');
+
+  if (stretchComplete) {
+    statusEl.textContent = '✓ Hold complete!';
+    statusEl.className = 'hold-status-text complete';
+  } else if (onTarget) {
+    statusEl.textContent = 'Hold it! Great stretch!';
+    statusEl.className = 'hold-status-text on-target';
+    if (!holdInterval) startHoldTimer();
+  } else {
+    statusEl.textContent = angle < stretch.goodDeg * 0.5 ? 'Stretch a little further…' : 'Almost there…';
+    statusEl.className = 'hold-status-text';
+    stopHoldTimer();
+  }
+}
+
+function startHoldTimer() {
+  const stretch = activeRoutine[currentStretchIndex];
+  holdInterval = setInterval(() => {
+    holdSeconds++;
+    const remaining = Math.max(0, stretch.holdTime - holdSeconds);
+    document.getElementById('timer-text').textContent = remaining;
+    updateTimerRing(holdSeconds, stretch.holdTime);
+
+    if (holdSeconds >= stretch.holdTime && !stretchComplete) {
+      stretchComplete = true;
+      clearInterval(holdInterval);
+      holdInterval = null;
+      document.getElementById('next-btn').disabled = false;
+      document.getElementById('hold-status-text').textContent = '✓ Hold complete!';
+      document.getElementById('hold-status-text').className = 'hold-status-text complete';
+      flashFeedback('great');
+
+      // Save result
+      sessionResults.push({
+        name: activeRoutine[currentStretchIndex].name,
+        side: activeRoutine[currentStretchIndex].activeSide,
+        best: Math.round(bestAngleThisStretch),
+        target: activeRoutine[currentStretchIndex].targetDeg
+      });
+    }
+  }, 1000);
+}
+
+function stopHoldTimer() {
+  if (holdInterval) {
+    clearInterval(holdInterval);
+    holdInterval = null;
+    // Don't reset holdSeconds — let them resume
+    const stretch = activeRoutine[currentStretchIndex];
+    updateTimerRing(holdSeconds, stretch.holdTime);
+    document.getElementById('timer-text').textContent = Math.max(0, stretch.holdTime - holdSeconds);
+  }
+}
+
+function updateTimerRing(elapsed, total) {
+  const circumference = 138;
+  const progress = Math.min(elapsed / total, 1);
+  const offset = circumference - (progress * circumference);
+  const ring = document.getElementById('timer-ring');
+  if (ring) {
+    ring.style.strokeDashoffset = offset;
+    ring.style.stroke = progress >= 1 ? 'var(--gold)' : 'var(--green)';
+  }
+}
+
+function flashFeedback(type) {
+  const el = document.getElementById('feedback-flash');
+  el.className = `feedback-flash ${type} show`;
+  setTimeout(() => el.classList.remove('show'), 600);
+}
+
+function nextStretch() {
+  currentStretchIndex++;
+  loadStretch(currentStretchIndex);
+}
+
+// ─── COMPLETE SCREEN ─────────────────────────────────────────────────────────
+
+function showComplete() {
+  clearInterval(holdInterval);
+
+  const grid = document.getElementById('results-grid');
+  grid.innerHTML = '';
+
+  sessionResults.forEach(r => {
+    const pct = Math.round((r.best / r.target) * 100);
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    card.innerHTML = `
+      <div class="result-stretch-name">${r.name}${r.side ? ' · ' + r.side : ''}</div>
+      <div class="result-value">${r.best}°</div>
+      <div class="result-best">${pct}% of target</div>
+    `;
+    grid.appendChild(card);
+  });
+
+  document.getElementById('complete-subtitle').textContent =
+    `You completed ${sessionResults.length} stretch${sessionResults.length !== 1 ? 'es' : ''}. Keep it up!`;
+
+  showScreen('complete-screen');
+}
+
+// ─── NAVIGATION ─────────────────────────────────────────────────────────────
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function goHome() {
+  clearInterval(holdInterval);
+  holdInterval = null;
+  showScreen('home');
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+
+async function init() {
+  const loadMsg = document.getElementById('loading-msg');
+
+  try {
+    loadMsg.textContent = 'Loading pose detection…';
+    initMediaPipe();
+
+    loadMsg.textContent = 'Warming up model…';
+    // Give MediaPipe a moment to load its WASM
+    await new Promise(r => setTimeout(r, 1500));
+
+    loadMsg.textContent = 'Checking camera…';
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const hasCamera = devices.some(d => d.kind === 'videoinput');
+
+    document.getElementById('loading-overlay').classList.add('hidden');
+
+    if (hasCamera) {
+      // Try to auto-request camera
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const video = document.getElementById('video');
+        video.srcObject = stream;
+        video.onloadedmetadata = () => {
+          resizeCanvas();
+          startPoseDetection(video);
+        };
+        showScreen('home');
+      } catch(e) {
+        showScreen('permission-screen');
+      }
+    } else {
+      showScreen('permission-screen');
+    }
+  } catch(e) {
+    loadMsg.textContent = 'Error loading. Please refresh.';
+    console.error(e);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
